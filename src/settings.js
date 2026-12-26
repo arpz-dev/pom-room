@@ -81,6 +81,7 @@
   $('sEnv').addEventListener('click', () => { setOpen(false); openEnv(true); });
 
   /* backup */
+  if (embedded) { $('sExport').hidden = true; $('sImport').hidden = true; } // embedded viewers can't download files: backups live on the full site
   const KEYS = [SAVE, ROOM_SAVE, ENV_SAVE, UI_SAVE];
   const freeze = () => { Storage.prototype.setItem = function () {}; }; // stop the page saving over what we just wrote before reloading
   $('sExport').addEventListener('click', () => {
