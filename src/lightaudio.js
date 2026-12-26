@@ -20,7 +20,7 @@ function updateLight(hReal, dt = .016) {
   const isDay = h > rise && h < set;
   const az = isDay ? (h - rise) / (set - rise) : .5; // 0 morning -> 1 evening
   const elev = .25 + day * .9;
-  sun.position.set(9 - az * 18, 2.2 + elev * 5.5, -12);
+  sun.position.set(11.5 - az * 18, 2.2 + elev * 5.5, -9.5);
   sun.intensity = (isDay ? 0.35 + day * 2.4 : 0) * WXS.sunK;
   cSun.setHSL(.08 + day * .04, .55 - day * .35, .62 + day * .3); sun.color.copy(cSun);
   lerpStops(SKY, h, cSky);
@@ -40,6 +40,7 @@ function updateLight(hReal, dt = .016) {
   for (const it of room.items) { const u = it.g?.userData; if (!u?.light) continue;
     u.light.intensity += ((on ? 5.5 : 0) - u.light.intensity) * .12;
     u.globe.emissiveIntensity += ((on ? 2.2 : 0) - u.globe.emissiveIntensity) * .12; }
+  for (const l of ROOM_LIGHTS) l.intensity += ((on ? 3.2 : 0) - l.intensity) * .12;
   $('tLamp').setAttribute('aria-pressed', String(on));
   return { day, isDay };
 }

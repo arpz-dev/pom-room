@@ -191,6 +191,102 @@ const TYPES = {
       ud.doors = [door(-1), door(1)]; ud.open = 0;
       const mirror = new THREE.Mesh(new THREE.PlaneGeometry(.32, 1.15), new THREE.MeshStandardMaterial({ color: 0xdfe7ec, metalness: .9, roughness: .08 })); mirror.position.set(.245, 1.05, .027); ud.doors[0].add(mirror);
     } },
+  tv: { name: 'Tele y consola', col: '#1d1d1d', mo: { roughness: .6 }, fp: [1.6, .45, 0, 0], pick: 'tv',
+    build(g, mm, ud) {
+      box(1.6, .4, .42, mm, 0, .24, 0, g, .02);
+      [-.4, .4].forEach(x => { box(.74, .3, .01, mat.woodL, x, .24, .212, g); box(.12, .015, .02, mat.steel, x, .33, .225, g); });
+      [[-.74, -.17], [.74, -.17], [-.74, .17], [.74, .17]].forEach(([x, z]) => box(.03, .04, .03, mat.black, x, .02, z, g));
+      box(.36, .025, .18, mat.black, 0, .455, -.04, g); box(.06, .16, .03, mat.black, 0, .54, -.06, g);
+      const sg = group(0, .98, -.05, g);
+      box(1.3, .76, .05, mat.black, 0, 0, 0, sg, .012);
+      const c = document.createElement('canvas'); c.width = 192; c.height = 108;
+      const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+      const scr = new THREE.Mesh(new THREE.PlaneGeometry(1.24, .7), new THREE.MeshBasicMaterial({ map: tex, color: 0x222222 })); scr.position.z = .027; sg.add(scr);
+      ud.tv = { c, x: c.getContext('2d'), tex, scr, on: 0, t: 0, mode: '' };
+      ud.tvLight = new THREE.PointLight(0x9fc6ff, 0, 4, 2); ud.tvLight.position.set(0, 0, .6); sg.add(ud.tvLight);
+      box(.3, .06, .2, M(0xf6f4ef, { roughness: .45 }), .52, .47, .02, g, .015);
+      sph2(.012, M(0x4fd26b, { emissive: 0x4fd26b, emissiveIntensity: .8 }), .63, .47, .12, g, 1, 1, 1, 8);
+      const pad = group(-.5, .45, .08, g); box(.16, .035, .08, M(0x2a2a2a, { roughness: .5 }), 0, .02, 0, pad, .015); pad.rotation.y = .3;
+    } },
+  kitchen: { name: 'Encimera con fogones', col: '#f6f4ef', mo: { roughness: .5 }, fp: [2.6, .65, 0, 0], pick: 'stove',
+    spots: [{ act: 'cook', p: [-.85, .29, .5], r: Math.PI, pose: 'cook', app: [-.85, 1.2] }],
+    build(g, mm, ud) {
+      box(2.56, .08, .52, mat.black, 0, .04, -.05, g);
+      box(2.6, .78, .6, mm, 0, .47, -.025, g, .012);
+      for (let i = 0; i <= 4; i++) box(.01, .7, .005, M(0xbdb8af), -1.3 + i * .65, .47, .277, g);
+      for (let i = 0; i < 4; i++) box(.16, .016, .022, mat.steel, -.975 + i * .65, .78, .29, g);
+      const top = M(0x3a3634, { roughness: .35 }); box(2.64, .05, .66, top, 0, .885, 0, g);
+      box(.62, .012, .5, mat.black, -.85, .916, .02, g);
+      [[-1.0, -.1], [-.7, -.1], [-1.0, .14], [-.7, .14]].forEach(([x, z]) => { const r = new THREE.Mesh(new THREE.TorusGeometry(.07, .008, 6, 24), M(0x555555)); r.rotation.x = Math.PI / 2; r.position.set(x, .924, z); g.add(r); });
+      const pot = group(-.7, .925, .14, g); cyl(.1, .09, .12, mat.steel, 0, .06, 0, pot, 24); cyl(.105, .105, .012, mat.steel, 0, .125, 0, pot, 24); sph2(.015, mat.black, 0, .14, 0, pot, 1, 1, 1, 8);
+      [-1, 1].forEach(k => box(.05, .012, .02, mat.black, k * .12, .1, 0, pot));
+      ud.pot = pot;
+      const pan = group(-1.0, .925, -.1, g); cyl(.11, .1, .03, mat.black, 0, .015, 0, pan, 24); const hd = box(.18, .015, .03, mat.black, .17, .025, 0, pan); hd.rotation.y = .4;
+      box(.5, .015, .36, mat.steel, .3, .912, .02, g); box(.42, .01, .28, M(0x7d8186, { roughness: .3 }), .3, .914, .02, g);
+      cyl(.014, .014, .22, mat.steel, .3, 1.02, -.2, g, 8); box(.022, .022, .13, mat.steel, .3, 1.12, -.14, g);
+      box(.34, .02, .24, mat.woodL, .95, .92, .03, g, .006);
+      sph2(.045, M(0xc8352b, { roughness: .5 }), .88, .965, .02, g, 1, .9, 1, 14);
+      const car = cyl(.018, .006, .17, M(0xe2672f), 1.02, .945, .05, g, 8); car.rotation.z = Math.PI / 2;
+      [[1.15, 0xe9b949], [1.24, 0x4d6b3c]].forEach(([x, c]) => { cyl(.04, .04, .14, M(c, { roughness: .4, transparent: true, opacity: .85 }), x, .98, -.18, g, 16); cyl(.042, .042, .02, mat.woodL, x, 1.06, -.18, g, 16); });
+      // hood over the hob and a little shelf
+      box(.62, .22, .42, mat.steel, -.85, 1.92, -.1, g, .01); box(.2, .7, .18, mat.steel, -.85, 2.38, -.2, g);
+      box(.55, .03, .2, mat.woodL, 1.06, 1.55, -.2, g); [[.88, 0xf6f4ef], [1.02, 0xc8352b], [1.16, 0xf6f4ef], [1.28, 0x3f6e8c]].forEach(([x, c]) => cyl(.045, .04, .09, M(c, { roughness: .5 }), x, 1.61, -.2, g, 14));
+      // step stool so Pom can reach the hob
+      const stool = group(-.85, 0, .5, g); cyl(.17, .17, .04, mat.woodL, 0, .27, 0, stool, 24);
+      for (let i = 0; i < 3; i++) { const a = i / 3 * Math.PI * 2, l = box(.03, .27, .03, mat.woodL, Math.cos(a) * .11, .135, Math.sin(a) * .11, stool); l.rotation.set(Math.sin(a) * .12, 0, -Math.cos(a) * .12); }
+    } },
+  fridge: { name: 'Nevera', col: '#e8e4dc', mo: { roughness: .35 }, fp: [.72, .68, 0, 0], pick: 'fridge',
+    build(g, mm) {
+      box(.72, 1.85, .66, mm, 0, .935, 0, g, .04);
+      box(.71, .012, .01, M(0x9b968e), 0, 1.3, .333, g);
+      box(.025, .34, .035, mat.steel, -.29, 1.5, .35, g); box(.025, .42, .035, mat.steel, -.29, .98, .35, g);
+      [[.1, 1.6, 0xe2672f], [.2, 1.45, 0x3f6e8c], [.05, 1.0, 0xe9b949]].forEach(([x, y, c]) => box(.06, .06, .012, M(c), x, y, .338, g, .01));
+      box(.16, .2, .006, mat.white, .14, 1.05, .336, g);
+      box(.64, .06, .58, mat.black, 0, .03, 0, g);
+    } },
+  dining: { name: 'Mesa de comedor', col: '#8a6145', mo: { roughness: .6 }, fp: [1.0, 1.7, 0, 0],
+    spots: [{ act: 'feed', p: [0, .48, -.6], r: 0, pose: 'eat', app: [0, -1.25], prop: [0, .785, -.2] }],
+    build(g, mm) {
+      cyl(.48, .48, .04, mm, 0, .76, 0, g, 40); cyl(.045, .06, .72, mat.black, 0, .38, 0, g, 12); cyl(.26, .28, .025, mat.black, 0, .013, 0, g, 28);
+      const chair = (z, ry) => { const c = group(0, 0, z, g); c.rotation.y = ry; box(.42, .05, .42, mm, 0, .45, 0, c, .02);
+        [[-.17, -.17], [.17, -.17], [-.17, .17], [.17, .17]].forEach(([x, zz]) => box(.03, .43, .03, mat.black, x, .215, zz, c));
+        box(.42, .38, .04, mm, 0, .7, -.19, c, .02); };
+      chair(-.62, 0); chair(.62, Math.PI);
+      cyl(.045, .035, .14, mat.white, .05, .85, .05, g, 16); sph2(.04, M(0xe8a7b5), .05, .95, .05, g, 1, .8, 1, 12); sph2(.03, M(0xf6f4ef), .1, .93, .02, g, 1, .8, 1, 10);
+      cyl(.1, .1, .01, mat.white, -.05, .785, .22, g, 24);
+    } },
+  bathtub: { name: 'Bañera', col: '#f6f4ef', mo: { roughness: .3 }, fp: [1.7, .8, 0, 0], pick: 'bathtub',
+    spots: [{ act: 'bath', p: [.12, .1, .02], r: 0, pose: 'bath', app: [.12, .9] }],
+    build(g, mm, ud) {
+      const w = 1.7, d = .8, h = .55, t = .08;
+      box(w, .1, d, mm, 0, .06, 0, g, .03);
+      box(w, h, t, mm, 0, h / 2 + .03, -d / 2 + t / 2, g, .035); box(w, h, t, mm, 0, h / 2 + .03, d / 2 - t / 2, g, .035);
+      box(t, h, d, mm, -w / 2 + t / 2, h / 2 + .03, 0, g, .035); box(t, h, d, mm, w / 2 - t / 2, h / 2 + .03, 0, g, .035);
+      [[-.72, -.3], [.72, -.3], [-.72, .3], [.72, .3]].forEach(([x, z]) => sph2(.045, mat.steel, x, .02, z, g, 1, .8, 1, 10));
+      const water = box(w - 2 * t, .02, d - 2 * t, M(0x9fd3ee, { roughness: .05, transparent: true, opacity: .7 }), 0, .4, 0, g); water.castShadow = false;
+      const foam = group(0, .41, 0, g); const fm = M(0xffffff, { roughness: 1 }), r = rnd(5);
+      for (let i = 0; i < 26; i++) sph2(.04 + r() * .05, fm, (r() - .5) * 1.35, 0, (r() - .5) * .5, foam, 1, .55, 1, 10);
+      ud.water = water; ud.foam = foam; water.visible = foam.visible = false;
+      cyl(.02, .02, .22, mat.steel, -w / 2 + .14, .66, -d / 2 + .05, g, 8); box(.03, .03, .14, mat.steel, -w / 2 + .14, .76, -d / 2 + .11, g);
+      const duck = group(.55, .6, .3, g); sph2(.05, M(0xf2c230, { roughness: .5 }), 0, 0, 0, duck, 1.2, .8, 1, 12); sph2(.032, M(0xf2c230, { roughness: .5 }), 0, .05, .03, duck, 1, 1, 1, 10); sph2(.012, M(0xe2672f), 0, .05, .065, duck, 1.4, .6, 1, 8);
+      ud.duck = duck;
+    } },
+  washbasin: { name: 'Lavabo con espejo', col: '#f6f4ef', mo: { roughness: .3 }, fp: [.62, .46, 0, 0],
+    build(g, mm, ud) {
+      box(.58, .6, .4, mat.woodL, 0, .3, -.02, g, .02); box(.012, .5, .005, mat.wood, 0, .3, .183, g);
+      box(.62, .12, .46, mm, 0, .66, 0, g, .04); box(.44, .012, .28, M(0xdfe7ec, { roughness: .2 }), 0, .722, .03, g);
+      cyl(.014, .014, .14, mat.steel, 0, .78, -.15, g, 8); box(.02, .02, .09, mat.steel, 0, .845, -.11, g);
+      cyl(.035, .03, .09, M(0x3f6e8c), .22, .765, -.12, g, 12); box(.008, .12, .008, M(0xe2672f), .21, .83, -.12, g); box(.008, .12, .008, M(0x4d6b3c), .235, .83, -.11, g);
+      const wp = group(0, 0, 0, g); ud.wallParts = wp; // hidden while the wall behind is cut down
+      box(.56, .72, .03, mat.black, 0, 1.45, -.215, wp, .012);
+      const mir = new THREE.Mesh(new THREE.PlaneGeometry(.5, .66), new THREE.MeshStandardMaterial({ color: 0xdfe7ec, metalness: .9, roughness: .08 })); mir.position.set(0, 1.45, -.198); wp.add(mir);
+      box(.06, .3, .05, mat.steel, .38, 1.1, -.2, wp); box(.18, .34, .04, M(0xe8a7b5, { roughness: 1 }), .38, .92, -.17, wp, .02);
+    } },
+  bathMat: { name: 'Alfombrilla', col: '#9cc3d5', mo: { roughness: 1 }, fp: [.95, .6, 0, 0], floor: true,
+    build(g, mm) {
+      const r = box(.95, .02, .6, mm, 0, .01, 0, g, .008); r.castShadow = false;
+      for (let i = -2; i <= 2; i++) { const l = box(.9, .022, .03, mat.white, 0, .011, i * .1, g); l.castShadow = false; }
+    } },
   rug: { name: 'Alfombra', col: '#191919', mo: { roughness: 1 }, fp: [3.1, 2.2, 0, 0], floor: true,
     build(g, mm) {
       const r = box(3.1, .015, 2.2, mm, 0, .008, 0, g); r.castShadow = false;
@@ -203,7 +299,7 @@ const TYPES = {
       const ring = new THREE.Mesh(new THREE.TorusGeometry(.8, .012, 4, 64), mat.line); ring.rotation.x = Math.PI / 2; ring.position.y = .017; g.add(ring);
     } }
 };
-const CATALOG = ['bed', 'desk', 'wardrobe', 'sofa', 'armchair', 'beanbag', 'table', 'sideTable', 'shelf', 'credenza', 'lamp', 'plant', 'cactus', 'tree', 'rug', 'rugRound'];
+const CATALOG = ['bed', 'desk', 'wardrobe', 'tv', 'kitchen', 'fridge', 'dining', 'bathtub', 'washbasin', 'sofa', 'armchair', 'beanbag', 'table', 'sideTable', 'shelf', 'credenza', 'lamp', 'plant', 'cactus', 'tree', 'rug', 'rugRound', 'bathMat'];
 const ITEM_SW = ['#1d1d1d', '#2a2a2a', '#5a3a28', '#8a6145', '#c9a77c', '#d8d2c8', '#f6f4ef', '#c8352b', '#e2672f', '#e9b949', '#4d6b3c', '#2f5a3a', '#3f6e8c', '#8b6fa8', '#d98fa0'];
 const WALL_SW = ['#e9e6e1', '#f5f3ef', '#efe3cf', '#e6d9d6', '#dfe7e1', '#d9e2ec', '#c9c4bb', '#7d8b80', '#3a3a3c'];
 const FLOOR_SW = ['#cfccc6', '#e6dccb', '#d8b98f', '#b8946c', '#8a6145', '#5a4636', '#9aa3a8', '#4a4a4c'];
@@ -211,13 +307,31 @@ const FLOOR_T = [['liso', 'Liso'], ['madera', 'Madera'], ['baldosa', 'Baldosa']]
 
 /* ---------- room layout (saved in this browser) ---------- */
 const ROOM_SAVE = 'pom.room.v1';
-const ROOM_DEFAULT = () => ({ wall: '#e9e6e1', floor: '#cfccc6', floorT: 'liso', wardV: 1, items: [
+const SURF_DEFAULT = () => ({
+  dorm: { wall: '#e9e6e1', floor: '#cfccc6', floorT: 'liso' }, salon: { wall: '#efe3cf', floor: '#d8b98f', floorT: 'madera' },
+  cocina: { wall: '#f5f3ef', floor: '#e6dccb', floorT: 'baldosa' }, bano: { wall: '#d9e2ec', floor: '#f5f3ef', floorT: 'baldosa' } });
+const HOUSE_ITEMS = () => [
+  // salón
+  { t: 'tv', x: -.6, z: 3.32, r: 0 }, { t: 'rug', x: -.6, z: 4.55, r: 0 }, { t: 'table', x: -.6, z: 4.3, r: 0 }, { t: 'sofa', x: -.6, z: 5.55, r: Math.PI },
+  { t: 'shelf', x: -2.8, z: 4.4, r: Math.PI / 2 }, { t: 'armchair', x: -2.25, z: 7.05, r: 1.1 }, { t: 'lamp', x: -2.7, z: 6.2, r: 0 },
+  { t: 'tree', x: 2.3, z: 7.35, r: 0 }, { t: 'plant', x: -2.65, z: 3.35, r: 0 },
+  // cocina
+  { t: 'kitchen', x: 5.6, z: -2.65, r: 0 }, { t: 'fridge', x: 7.55, z: -2.6, r: 0 }, { t: 'dining', x: 5.6, z: .55, r: 0 }, { t: 'cactus', x: 3.4, z: -2.7, r: 0 },
+  // baño
+  { t: 'bathtub', x: 6.45, z: 3.5, r: 0 }, { t: 'washbasin', x: 3.33, z: 6.7, r: Math.PI / 2 }, { t: 'bathMat', x: 6.45, z: 4.45, r: 0 }, { t: 'plant', x: 7.6, z: 7.55, r: 0 }];
+const ROOM_DEFAULT = () => ({ surf: SURF_DEFAULT(), wardV: 1, houseV: 1, items: [
+  { t: 'rugRound', x: .4, z: .9, r: 0 }, ...HOUSE_ITEMS().filter(i => TYPES[i.t].floor),
   { t: 'wardrobe', x: -2.68, z: -.45, r: Math.PI / 2 },
-  { t: 'bed', x: -.75, z: -2, r: 0 }, { t: 'desk', x: -2.52, z: .9, r: 0 }, { t: 'rug', x: .35, z: .75, r: 0 }, { t: 'sofa', x: .4, z: .1, r: 0 },
-  { t: 'table', x: .35, z: 1.28, r: 0 }, { t: 'lamp', x: 1.85, z: .35, r: 0 }, { t: 'credenza', x: 1.9, z: -2.72, r: 0 }, { t: 'plant', x: 2.6, z: -1.75, r: 0 }] });
+  { t: 'bed', x: -.75, z: -2, r: 0 }, { t: 'desk', x: -2.52, z: .9, r: 0 }, { t: 'beanbag', x: .55, z: 1.05, r: -.5 },
+  { t: 'lamp', x: 1.85, z: .35, r: 0 }, { t: 'credenza', x: 1.9, z: -2.72, r: 0 }, { t: 'plant', x: 2.6, z: -1.75, r: 0 },
+  ...HOUSE_ITEMS().filter(i => !TYPES[i.t].floor)] });
 let room = ROOM_DEFAULT();
-try { const raw = localStorage.getItem(ROOM_SAVE); if (raw) { const p = JSON.parse(raw); if (p && Array.isArray(p.items)) room = { ...ROOM_DEFAULT(), wardV: 0, ...p, items: p.items.filter(i => TYPES[i.t]) }; } } catch (e) {}
-function saveRoom() { try { localStorage.setItem(ROOM_SAVE, JSON.stringify({ ...room, items: room.items.map(({ t, x, z, r, c }) => ({ t, x, z, r, c })) })); } catch (e) {} }
+try { const raw = localStorage.getItem(ROOM_SAVE); if (raw) { const p = JSON.parse(raw); if (p && Array.isArray(p.items)) {
+  room = { ...ROOM_DEFAULT(), wardV: 0, houseV: 0, ...p, items: p.items.filter(i => TYPES[i.t]) };
+  room.surf = { ...SURF_DEFAULT(), ...(p.surf || {}) };
+  if (!p.surf && p.wall) room.surf.dorm = { wall: p.wall, floor: p.floor || '#cfccc6', floorT: p.floorT || 'liso' }; // saved before the house existed
+} } } catch (e) {}
+function saveRoom() { try { const { wall, floor, floorT, ...rest } = room; localStorage.setItem(ROOM_SAVE, JSON.stringify({ ...rest, items: room.items.map(({ t, x, z, r, c }) => ({ t, x, z, r, c })) })); } catch (e) {} }
 
 function floorTex(kind) {
   if (kind === 'liso') return null;
@@ -245,9 +359,11 @@ function floorTex(kind) {
 }
 const floorTexCache = {};
 function applySurfaces() {
-  mat.wall.color.set(room.wall); mat.floor.color.set(room.floor);
-  const k = room.floorT || 'liso'; if (!(k in floorTexCache)) floorTexCache[k] = floorTex(k);
-  mat.floor.map = floorTexCache[k]; mat.floor.needsUpdate = true;
+  for (const r of ROOMS) {
+    const sf = room.surf[r.id]; r.wall.color.set(sf.wall); r.floor.color.set(sf.floor);
+    const k = sf.floorT || 'liso'; if (!(k in floorTexCache)) floorTexCache[k] = floorTex(k);
+    r.floor.map = floorTexCache[k]; r.floor.needsUpdate = true;
+  }
 }
 
 let itemSeq = 1;
@@ -271,10 +387,10 @@ const itemsOf = t => room.items.filter(i => i.t === t && i.g);
 const localToWorld = (it, lx, lz) => { const c = Math.cos(it.r), s = Math.sin(it.r); return V(it.x + lx * c + lz * s, 0, it.z - lx * s + lz * c); };
 
 /* ---------- walk grid & path finding ---------- */
-const GC = .05, GN = Math.round(2 * S / GC), INF = .1;
+const GC = .05, GN = Math.round((HX1 - HX0) / GC), INF = .1;
 const blocked = new Uint8Array(GN * GN);
-const ci = v => Math.max(0, Math.min(GN - 1, Math.floor((v + S) / GC)));
-const cellX = i => -S + (i + .5) * GC;
+const ci = v => Math.max(0, Math.min(GN - 1, Math.floor((v - HX0) / GC)));
+const cellX = i => HX0 + (i + .5) * GC;
 function footprintCells(it, inflate, fn) {
   const [w, d, cx, cz] = TYPES[it.t].fp, hw = w / 2 + inflate, hd = d / 2 + inflate, c = Math.cos(it.r), s = Math.sin(it.r);
   const R = Math.hypot(hw + Math.abs(cx), hd + Math.abs(cz));
@@ -283,9 +399,17 @@ function footprintCells(it, inflate, fn) {
     if (Math.abs(lx - cx) < hw && Math.abs(lz - cz) < hd) fn(i, j);
   }
 }
+const inDoor = (v, d) => v > d[0] + .12 && v < d[1] - .12;
+function wallCell(x, z) {
+  if (x < HX0 + .2 || z < HZ0 + .2 || x > HX1 - .16 || z > HZ1 - .16) return true;
+  const W = .07 + .16;
+  if (Math.abs(x - MID) < W) { if (z < MID ? !inDoor(z, DOORS.p1) : !inDoor(z, DOORS.p3)) return true; }
+  if (Math.abs(z - MID) < W) { if (x < MID ? !inDoor(x, DOORS.p2) : true) return true; }
+  return false;
+}
 function rebuildGrid() {
   blocked.fill(0);
-  for (let i = 0; i < GN; i++) for (let j = 0; j < GN; j++) { const x = cellX(i), z = cellX(j); if (x < -S + .2 || z < -S + .2 || x > S - .16 || z > S - .16) blocked[i * GN + j] = 1; }
+  for (let i = 0; i < GN; i++) for (let j = 0; j < GN; j++) if (wallCell(cellX(i), cellX(j))) blocked[i * GN + j] = 1;
   for (const it of room.items) if (!TYPES[it.t].floor) footprintCells(it, INF, (i, j) => blocked[i * GN + j] = 1);
 }
 const free = (i, j) => i >= 0 && j >= 0 && i < GN && j < GN && !blocked[i * GN + j];
@@ -334,29 +458,43 @@ function findPath(from, to) {
 
 /* ---------- where Pom does each thing ---------- */
 const SPOTS = {};
-const ACT_CHAIN = { wardrobe: ['wardrobe'], bed: ['bed'], desk: ['desk', 'armchair', 'sofa:1', 'beanbag'], sofa: ['sofa', 'armchair', 'beanbag'], read: ['sofa:1', 'armchair', 'beanbag'], records: ['credenza'], plant: ['plant', 'cactus'] };
-const ACT_FLOOR = { wardrobe: ['pose', .3, 2.1, 0], bed: ['sleep', -.8, -1.9, .05], desk: ['sit', -1.6, .9, 0], sofa: ['sit', .2, .3, 0], read: ['read', .6, .3, 0], records: ['listen', 1.6, -2.1, 0], plant: ['stand', 2, -1.6, 0] };
+// each activity: furniture that can host it (in order), the room it belongs in, and a floor spot if none exists
+const ACTS = {
+  wardrobe: { chain: ['wardrobe'], room: 'dorm', floor: ['pose', .3, 2.1, 0] },
+  bed: { chain: ['bed'], room: 'dorm', floor: ['sleep', -.8, -1.9, .05] },
+  desk: { chain: ['desk', 'armchair', 'sofa:1', 'beanbag'], room: 'dorm', floor: ['sit', -1.6, .9, 0] },
+  sofa: { chain: ['sofa', 'beanbag', 'armchair'], room: 'salon', floor: ['sit', -.6, 5.4, 0] },
+  read: { chain: ['armchair', 'sofa:1', 'beanbag'], room: 'salon', floor: ['read', -1.8, 6.8, 0] },
+  tv: { chain: ['sofa', 'beanbag', 'armchair'], room: 'salon', near: 'tv', floor: ['sit', -.6, 5.2, 0] },
+  records: { chain: ['credenza'], room: 'dorm', floor: ['listen', 1.6, -2.1, 0] },
+  plant: { chain: ['plant', 'cactus'], room: 'dorm', floor: ['stand', 2, -1.6, 0] },
+  cook: { chain: ['kitchen'], room: 'cocina', floor: ['cook', 4.8, -1.9, 0] },
+  feed: { chain: ['dining'], room: 'cocina', floor: ['eat', 5.6, .3, 0] },
+  bath: { chain: ['bathtub'], room: 'bano', floor: ['bath', 5.8, 5.8, .05] }
+};
 function floorSpot(x, z, rot, pose, y = 0, clear = .2) {
   const [i, j] = nearestFree(ci(x), ci(z), clear); const p = V(cellX(i), y, cellX(j));
   return { pos: p, rot, pose, app: p.clone().setY(0), item: null };
 }
 function computeSpots() {
   const sp = {};
-  for (const act in ACT_CHAIN) {
-    for (const ref of ACT_CHAIN[act]) {
-      const [t, n] = ref.split(':'); const it = itemsOf(t)[0]; if (!it) continue;
-      const def = TYPES[t].spots[+(n || 0)]; if (!def) continue;
+  for (const act in ACTS) {
+    const cfg = ACTS[act], nearIt = cfg.near && itemsOf(cfg.near)[0], pref = nearIt ? roomAt(nearIt.x, nearIt.z).id : cfg.room;
+    for (const ref of cfg.chain) {
+      const [t, n] = ref.split(':'); const def = TYPES[t].spots?.[+(n || 0)]; if (!def) continue;
+      const all = itemsOf(t); const it = all.find(i => roomAt(i.x, i.z).id === pref) || all[0]; if (!it) continue;
       const w = localToWorld(it, def.p[0], def.p[2]);
       sp[act] = { pos: V(w.x, def.p[1], w.z), rot: it.r + def.r, pose: def.pose, app: def.app ? localToWorld(it, def.app[0], def.app[1]) : w.clone(), item: it };
+      if (def.prop) sp[act].prop = localToWorld(it, def.prop[0], def.prop[2]).setY(def.prop[1]);
       break;
     }
-    if (!sp[act]) { const [pose, x, z, y] = ACT_FLOOR[act]; sp[act] = floorSpot(x, z, 0, pose, y, .25); }
+    if (!sp[act]) { const [pose, x, z, y] = cfg.floor; sp[act] = floorSpot(x, z, 0, pose, y, .25); if (act === 'feed') sp[act].prop = sp[act].pos.clone().setY(0).add(V(0, 0, .35)); }
   }
   sp.sun = floorSpot(1.05, -1.55, .35, 'sun');
   sp.awake = sp.sofa;
-  const c = floorSpot(.3, 2.1, 0, 'stand', 0, .5);
-  sp.play = { ...c, pose: 'play' }; sp.studio = { ...c, pose: 'pose' }; sp.bath = { ...c, pos: c.pos.clone().setY(.05), pose: 'bath' };
-  sp.feed = { ...c, pose: 'eat', pos: c.pos.clone().add(V(0, 0, -.18)), app: c.pos.clone().add(V(0, 0, -.18)) };
+  const pl = floorSpot(1.75, 6.55, 0, 'stand', 0, .5);
+  sp.play = { ...pl, pose: 'play' };
+  sp.studio = { ...floorSpot(.3, 2.1, 0, 'stand', 0, .5), pose: 'pose' };
   for (const k in SPOTS) delete SPOTS[k];
   Object.assign(SPOTS, sp);
 }

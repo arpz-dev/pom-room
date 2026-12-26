@@ -1,6 +1,5 @@
 
 /* ---------- decorating: move, rotate, recolour, add, remove ---------- */
-const DECOR_HOME = { pos: V(10.2, 14.2, 10.2), target: V(0, 0, .25) };
 const floorPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
 const selMat = new THREE.MeshBasicMaterial({ color: 0xe2672f, depthTest: false, transparent: true, opacity: .95 });
 const selG = new THREE.Group(); selG.renderOrder = 10;
@@ -23,15 +22,17 @@ function select(it) {
   sel = it; buildSelGizmo(); renderDecorSel();
 }
 function clampItem(it) {
-  // keep every corner of the footprint on the floor
-  const [w, d, cx, cz] = TYPES[it.t].fp, c = Math.cos(it.r), s = Math.sin(it.r), lim = S - .02;
+  // keep every corner of the footprint on the floor of the room the piece is in
+  const [w, d, cx, cz] = TYPES[it.t].fp, c = Math.cos(it.r), s = Math.sin(it.r), R = roomAt(it.x, it.z);
+  const lo = (v, outer) => v + (v === outer ? .02 : T / 2 + .02), hi = (v, outer) => v - (v === outer ? .02 : T / 2 + .02);
+  const X0 = lo(R.x0, HX0), X1 = hi(R.x1, HX1), Z0 = lo(R.z0, HZ0), Z1 = hi(R.z1, HZ1);
   let minx = Infinity, maxx = -Infinity, minz = Infinity, maxz = -Infinity;
   for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
     const lx = cx + a * w / 2, lz = cz + b * d / 2, wx = lx * c + lz * s, wz = -lx * s + lz * c;
     minx = Math.min(minx, wx); maxx = Math.max(maxx, wx); minz = Math.min(minz, wz); maxz = Math.max(maxz, wz);
   }
-  it.x = maxx - minx < 2 * lim ? Math.min(lim - maxx, Math.max(-lim - minx, it.x)) : -(minx + maxx) / 2;
-  it.z = maxz - minz < 2 * lim ? Math.min(lim - maxz, Math.max(-lim - minz, it.z)) : -(minz + maxz) / 2;
+  it.x = maxx - minx < X1 - X0 ? Math.min(X1 - maxx, Math.max(X0 - minx, it.x)) : (X0 + X1) / 2 - (minx + maxx) / 2;
+  it.z = maxz - minz < Z1 - Z0 ? Math.min(Z1 - maxz, Math.max(Z0 - minz, it.z)) : (Z0 + Z1) / 2 - (minz + maxz) / 2;
 }
 function applyTransform(it) { clampItem(it); it.g.position.x = it.x; it.g.position.z = it.z; it.g.rotation.y = it.r; computeSpots(); replan(it); }
 function commit() { rebuildGrid(); computeSpots(); replan(); saveRoom(); }
@@ -89,11 +90,16 @@ function swatchRow(list, cur, kind) {
   return list.map(v => `<button class="sw" role="radio" title="${v}" data-${kind}="${v}" aria-checked="${cur === v}" style="background:${v}"></button>`).join('') +
     `<label class="sw pick" title="Otro color" aria-checked="${!list.includes(cur)}"><input type="color" data-${kind}="pick" value="${esc(cur)}" aria-label="Otro color"></label>`;
 }
+const ROOM_OF = { dorm: 'del dormitorio', salon: 'del salón', cocina: 'de la cocina', bano: 'del baño' };
+const surfNow = () => room.surf[decorRoomId()];
 function renderDecor() {
+  const id = decorRoomId(), sf = surfNow();
+  $('decor').querySelector('h2').textContent = 'Decora ' + { dorm: 'el dormitorio', salon: 'el salón', cocina: 'la cocina', bano: 'el baño' }[id];
+  $('dWallL').textContent = 'Paredes ' + ROOM_OF[id]; $('dFloorL').textContent = 'Suelo ' + ROOM_OF[id];
   $('dAdd').innerHTML = CATALOG.map(t => `<button class="opt add" data-add="${t}">${TYPES[t].name}</button>`).join('');
-  $('dWall').innerHTML = swatchRow(WALL_SW, room.wall, 'wall');
-  $('dFloor').innerHTML = swatchRow(FLOOR_SW, room.floor, 'floor');
-  $('dFloorT').innerHTML = FLOOR_T.map(([v, t]) => `<button class="opt" role="radio" data-ft="${v}" aria-checked="${room.floorT === v}">${t}</button>`).join('');
+  $('dWall').innerHTML = swatchRow(WALL_SW, sf.wall, 'wall');
+  $('dFloor').innerHTML = swatchRow(FLOOR_SW, sf.floor, 'floor');
+  $('dFloorT').innerHTML = FLOOR_T.map(([v, t]) => `<button class="opt" role="radio" data-ft="${v}" aria-checked="${sf.floorT === v}">${t}</button>`).join('');
   renderDecorSel();
 }
 function renderDecorSel() {
@@ -108,11 +114,11 @@ function renderDecorSel() {
 }
 function syncRotUI() { if (!sel) return; const r = $('dRot'); if (r) { r.value = deg(sel.r); $('dRotV').textContent = deg(sel.r) + '°'; } }
 function placeNew(it) {
-  const T = TYPES[it.t];
-  if (T.floor) { it.x = .3; it.z = .7; clampItem(it); return; }
-  const tryAt = (x, z) => { it.x = x; it.z = z; clampItem(it); if (Math.abs(it.x - x) > .01 || Math.abs(it.z - z) > .01) return false; let ok = true; footprintCells(it, 0, (i, j) => { if (blocked[i * GN + j]) ok = false; }); return ok; };
-  for (let r = 0; r < 3.2; r += .2) for (let k = 0, n = Math.max(1, Math.round(r * 10)); k < n; k++) { const a = k / n * Math.PI * 2; if (tryAt(Math.round((.3 + Math.cos(a) * r) / .05) * .05, Math.round((1.2 + Math.sin(a) * r) / .05) * .05)) return; }
-  it.x = .3; it.z = 1.2; clampItem(it);
+  const T = TYPES[it.t], R = ROOM_BY[decorRoomId()];
+  if (T.floor) { it.x = R.cx; it.z = R.cz; clampItem(it); return; }
+  const tryAt = (x, z) => { if (roomAt(x, z) !== R) return false; it.x = x; it.z = z; clampItem(it); if (Math.abs(it.x - x) > .01 || Math.abs(it.z - z) > .01) return false; let ok = true; footprintCells(it, 0, (i, j) => { if (blocked[i * GN + j]) ok = false; }); return ok; };
+  for (let r = 0; r < 3.2; r += .2) for (let k = 0, n = Math.max(1, Math.round(r * 10)); k < n; k++) { const a = k / n * Math.PI * 2; if (tryAt(Math.round((R.cx + Math.cos(a) * r) / .05) * .05, Math.round((R.cz + Math.sin(a) * r) / .05) * .05)) return; }
+  it.x = R.cx; it.z = R.cz; clampItem(it);
 }
 function addItem(t, from) {
   const it = from ? { t, x: from.x + .3, z: from.z + .3, r: from.r, c: from.c } : { t, x: 0, z: 0, r: 0 };
@@ -136,9 +142,9 @@ $('decor').addEventListener('click', e => {
   if (b.dataset.add) return addItem(b.dataset.add);
   if (b.dataset.rot) return rotateBy(+b.dataset.rot);
   if (b.dataset.ic && b.dataset.ic !== 'pick') return recolor(b.dataset.ic);
-  if (b.dataset.wall) { room.wall = b.dataset.wall; applySurfaces(); saveRoom(); return renderDecor(); }
-  if (b.dataset.floor) { room.floor = b.dataset.floor; applySurfaces(); saveRoom(); return renderDecor(); }
-  if (b.dataset.ft) { room.floorT = b.dataset.ft; if (b.dataset.ft === 'madera' && room.floor === '#cfccc6') room.floor = '#d8b98f'; applySurfaces(); saveRoom(); return renderDecor(); }
+  if (b.dataset.wall) { surfNow().wall = b.dataset.wall; applySurfaces(); saveRoom(); return renderDecor(); }
+  if (b.dataset.floor) { surfNow().floor = b.dataset.floor; applySurfaces(); saveRoom(); return renderDecor(); }
+  if (b.dataset.ft) { const sf = surfNow(); sf.floorT = b.dataset.ft; if (b.dataset.ft === 'madera' && sf.floor === '#cfccc6') sf.floor = '#d8b98f'; applySurfaces(); saveRoom(); return renderDecor(); }
   if (b.id === 'dDesel') return select(null);
   if (b.id === 'dDup' && sel) return addItem(sel.t, sel);
   if (b.id === 'dDel') return removeSel();
@@ -148,8 +154,8 @@ $('decor').addEventListener('input', e => {
   if (el.id === 'dRot' && sel) { sel.r = +el.value * Math.PI / 180; applyTransform(sel); $('dRotV').textContent = el.value + '°'; return; }
   if (el.type !== 'color') return;
   if (el.dataset.ic) recolor(el.value);
-  if (el.dataset.wall) { room.wall = el.value; applySurfaces(); saveRoom(); }
-  if (el.dataset.floor) { room.floor = el.value; applySurfaces(); saveRoom(); }
+  if (el.dataset.wall) { surfNow().wall = el.value; applySurfaces(); saveRoom(); }
+  if (el.dataset.floor) { surfNow().floor = el.value; applySurfaces(); saveRoom(); }
 });
 $('decor').addEventListener('change', e => { if (e.target.id === 'dRot') commit(); if (e.target.dataset.wall || e.target.dataset.floor) renderDecor(); });
 let resetArm = 0;
@@ -157,7 +163,7 @@ $('dReset').onclick = () => {
   const b = $('dReset');
   if (Date.now() - resetArm > 3000) { resetArm = Date.now(); b.textContent = '¿Seguro? Toca otra vez'; setTimeout(() => { if (Date.now() - resetArm >= 2900) b.textContent = 'Restablecer'; }, 3000); return; }
   resetArm = 0; b.textContent = 'Restablecer'; select(null);
-  room = ROOM_DEFAULT(); buildRoom(); replan(); saveRoom(); renderDecor(); say('Como al principio');
+  room = ROOM_DEFAULT(); buildRoom(); replan(); saveRoom(); renderDecor(); say('La casa, como al principio');
 };
 $('dDone').onclick = () => openDecor(false);
 $('dClose').onclick = () => openDecor(false);
@@ -199,4 +205,15 @@ if (!room.wardV) {
     if (!ok) placeNew(it);
     room.items.push(it); makeItem(it); commit();
   } else saveRoom();
+}
+
+// houses saved when there was only the bedroom get the living room, kitchen and bathroom furnished
+if (!room.houseV) {
+  room.houseV = 1;
+  for (const d of HOUSE_ITEMS()) {
+    if (room.items.some(i => i.t === d.t && roomAt(i.x, i.z) === roomAt(d.x, d.z))) continue;
+    const it = { ...d }; if (!TYPES[it.t].floor && overlapsAny(it)) continue;
+    if (TYPES[it.t].floor) room.items.unshift(it); else room.items.push(it);
+  }
+  buildRoom(); saveRoom();
 }

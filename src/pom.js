@@ -153,6 +153,7 @@ function buildPom(L) {
   if (L.acc === 'bufanda') { const y = .27, r = rAt(y) * c + fl * .4 + (L.outfit !== 'ninguna' && L.outfit !== 'vestido' ? fl * .7 + .014 : 0); const sc = new THREE.Mesh(new THREE.TorusGeometry(r, .045, 12, 40), am); sc.rotation.x = Math.PI / 2; sc.position.y = y; sc.scale.set(1, .96, 1); sc.castShadow = true; A.add(sc); const tail = box(.07, .2, .03, am, .12 * c, y - .1, r - .01, A, .012); tail.rotation.z = .15; }
   // held props
   P.book = group(0, .3, fz - .01, body); box(.26, .18, .03, M(0xe2672f), 0, 0, 0, P.book); box(.24, .16, .035, mat.white, 0, 0, 0, P.book); P.book.rotation.x = -.6; P.book.visible = false;
+  P.pad = group(0, .27, fz + .05, body); box(.22, .045, .1, M(0x2a2a2a, { roughness: .5 }), 0, 0, 0, P.pad, .02); sph(.012, M(0xe2672f), .06, .03, .01, P.pad); sph(.012, M(0x3f6e8c), .085, .03, -.015, P.pad); P.pad.rotation.x = -.5; P.pad.visible = false;
   P.look = L;
 }
 
@@ -164,6 +165,7 @@ const pool = (tex, n, s) => Array.from({ length: n }, () => { const sp = new THR
 const zs = pool(spriteTex('z', '#6b6965'), 3, .18);
 const notes = pool(spriteTex('♪', '#e2672f', '700 50px serif'), 4, .16);
 const hearts = pool(heartTex(), 10, .14).map(s => (s.userData = { life: 0, v: new THREE.Vector3() }, s));
+const stars = pool(spriteTex('★', '#e9b949', '700 64px sans-serif'), 12, .15).map(s => (s.userData = { life: 0, v: new THREE.Vector3() }, s));
 const bubbles = pool(bubTex(), 14, .1).map(s => (s.userData = { life: 0, v: new THREE.Vector3() }, s));
 const flies = pool(spriteTex('·', '#3b3631', '900 80px sans-serif'), 3, .2);
 function burst(list, at, n, spread = .25, up = .7) { let k = 0; for (const s of list) { if (k >= n) break; if (s.userData.life > 0) continue; s.userData.life = 1; s.position.copy(at).add(new THREE.Vector3((Math.random() - .5) * spread, Math.random() * .1, (Math.random() - .5) * spread)); s.userData.v.set((Math.random() - .5) * .3, up * (.6 + Math.random() * .6), (Math.random() - .5) * .3); s.visible = true; k++; } }

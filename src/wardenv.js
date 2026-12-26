@@ -5,6 +5,7 @@ function closePanels(except) {
   if (except !== 'decor' && st.decor) openDecor(false);
   if (except !== 'ward' && st.ward) openWard(false);
   if (except !== 'env' && st.envp) openEnv(false);
+  if (except !== 'skills' && st.skills) openSkills(false);
 }
 
 /* ---------- wardrobe ---------- */

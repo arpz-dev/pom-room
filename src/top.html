@@ -64,7 +64,7 @@ footer{padding:4px 12px calc(10px + env(safe-area-inset-bottom));display:grid;ga
 #log li b{font:700 13px Archivo,sans-serif;font-variant-numeric:tabular-nums;color:var(--ink);opacity:.6;min-width:3.2em}
 #log li.cur{color:var(--ink);background:var(--chip)}
 #log li.cur b{opacity:1;color:var(--acc)}
-#care{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:3px;width:min(700px,100%)}
+#care{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:3px;width:min(780px,100%)}
 .act{appearance:none;border:0;background:transparent;border-radius:14px;padding:7px 2px 6px;display:grid;justify-items:center;gap:3px;cursor:pointer;font-size:12px;font-weight:600;transition:background .2s,transform .15s;min-height:56px}
 .act:hover{background:var(--chip)}
 .act:active{transform:scale(.94)}
@@ -98,7 +98,7 @@ footer{padding:4px 12px calc(10px + env(safe-area-inset-bottom));display:grid;ga
 /* customizer */
 .panel{position:fixed;z-index:5;right:0;top:0;bottom:0;width:min(380px,100%);background:var(--card);backdrop-filter:blur(14px);border-left:1px solid var(--line);transform:translateX(102%);transition:transform .35s cubic-bezier(.2,.8,.2,1);display:grid;grid-template-rows:auto 1fr auto}
 .panel.open{transform:none}
-@media(min-width:981px){#app{transition:right .35s}body.cust #app,body.deco #app,body.ward #app,body.envp #app{right:380px}}
+@media(min-width:981px){#app{transition:right .35s}body.cust #app,body.deco #app,body.ward #app,body.envp #app,body.skp #app{right:380px}}
 .panel h2{font:800 22px/1.1 Archivo,sans-serif;margin:0}
 .panel .hd{display:flex;justify-content:space-between;align-items:center;padding:18px 20px 10px}
 .panel .bd{overflow:auto;padding:4px 20px 16px;display:grid;gap:16px;align-content:start}
@@ -114,6 +114,17 @@ footer{padding:4px 12px calc(10px + env(safe-area-inset-bottom));display:grid;ga
 .sw.pick{position:relative;overflow:hidden;background:conic-gradient(red,#ff0,lime,cyan,blue,#f0f,red)}
 .sw.pick input{position:absolute;inset:-6px;opacity:0;cursor:pointer}
 #nameIn,#cityIn{border:1px solid var(--line);background:transparent;border-radius:12px;padding:10px 12px;font-size:16px}
+#rooms{position:absolute;top:8px;left:50%;transform:translateX(-50%);z-index:3;display:flex;gap:2px;padding:4px;border-radius:999px;background:var(--card);backdrop-filter:blur(10px);border:1px solid var(--line);box-shadow:0 2px 12px rgba(0,0,0,.08);max-width:calc(100% - 16px);overflow-x:auto;scrollbar-width:none}
+#rooms button{appearance:none;border:0;background:none;color:var(--ink);font:600 12.5px Inter,sans-serif;padding:6px 12px;border-radius:999px;cursor:pointer;white-space:nowrap;position:relative}
+#rooms button:hover{background:var(--chip)}
+#rooms button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+#rooms button.here::after{content:"";position:absolute;top:4px;right:4px;width:6px;height:6px;border-radius:50%;background:var(--acc)}
+.skill{display:grid;grid-template-columns:26px 1fr auto;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.skill>svg{width:24px;height:24px;fill:none;stroke:var(--acc);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.skm{display:grid;gap:5px;min-width:0}.skt{display:flex;justify-content:space-between;gap:8px;font-size:14px}.skt span{color:var(--mute);font-size:12.5px;white-space:nowrap}
+.skm i{display:block;height:7px;border-radius:99px;background:var(--chip);overflow:hidden}.skm i b{display:block;height:100%;background:var(--acc);border-radius:99px;transition:width .5s}
+.skm small{color:var(--mute);font-size:12px;line-height:1.3}.skill .pill{white-space:nowrap}
+@media(max-width:560px){#rooms button{padding:5px 8px;font-size:11.5px}#care{grid-template-columns:repeat(5,minmax(0,1fr));gap:0}.act{min-height:50px;padding:6px 0 4px}}
 #setBtn{appearance:none;border:0;background:var(--chip);color:var(--ink);border-radius:50%;width:38px;height:38px;display:grid;place-items:center;cursor:pointer;flex:none}
 #setBtn svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;transition:transform .4s}
 #setBtn[aria-expanded=true] svg{transform:rotate(60deg)}
@@ -198,7 +209,8 @@ input[type=range].sl{width:100%;accent-color:var(--acc)}
     </div>
   </div>
   <div id="stage">
-    <div id="loading">Montando el cuarto…</div>
+    <div id="loading">Montando la casa…</div>
+    <nav id="rooms" aria-label="Habitaciones"></nav>
     <div id="bubble"></div>
     <div id="hint">Arrastra sobre Pom para hacerle mimos · arrastra fuera para girar</div>
   </div>
@@ -212,6 +224,7 @@ input[type=range].sl{width:100%;accent-color:var(--acc)}
       <button class="act" id="aPet"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.3-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.7-7 10-7 10z"/></svg>Mimos</button>
       <button class="act" id="aBath"><svg viewBox="0 0 24 24"><circle cx="8" cy="14" r="4"/><circle cx="16" cy="9" r="3"/><circle cx="17" cy="17" r="2"/></svg>Baño</button>
       <button class="act" id="aSleep" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M19 14.5A7.5 7.5 0 0 1 9.5 5a7.5 7.5 0 1 0 9.5 9.5z"/></svg><span>Dormir</span></button>
+      <button class="act" id="aSkill" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/></svg>Habilidades</button>
       <button class="act" id="aCustom" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M14.5 4.5l5 5L9 20H4v-5z"/><path d="M12.5 6.5l5 5"/></svg>Estilo</button>
       <button class="act" id="aWear" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M12 6.5a1.8 1.8 0 1 1 1.8-1.8"/><path d="M12 6.5v1.3L3.5 14a1.2 1.2 0 0 0 .7 2.2h15.6a1.2 1.2 0 0 0 .7-2.2L12 7.8"/></svg>Ropa</button>
       <button class="act" id="aDecor" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 11.5 12 4l8 7.5"/><path d="M6 10v10h12V10"/><path d="M10 20v-5h4v5"/></svg>Decorar</button>
@@ -226,6 +239,11 @@ input[type=range].sl{width:100%;accent-color:var(--acc)}
     </div>
   </footer>
 </div>
+<aside id="skills" class="panel" aria-label="Habilidades" aria-hidden="true">
+  <div class="hd"><h2>Habilidades de <span id="skName">Pom</span></h2><button class="tool" id="skClose" title="Cerrar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <div class="bd" id="skBody"></div>
+  <div class="ft"><button class="pill main" id="skDone">Listo</button></div>
+</aside>
 <aside id="ward" class="panel" aria-label="Armario" aria-hidden="true">
   <div class="hd"><h2>El armario</h2><button class="tool" id="wClose" title="Cerrar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
   <div class="bd" id="wBody"></div>
@@ -242,13 +260,13 @@ input[type=range].sl{width:100%;accent-color:var(--acc)}
   </div>
   <div class="ft"><button class="pill main" id="eDone">Listo</button></div>
 </aside>
-<aside id="decor" class="panel" aria-label="Decorar el cuarto" aria-hidden="true">
+<aside id="decor" class="panel" aria-label="Decorar la casa" aria-hidden="true">
   <div class="hd"><h2>Decora el cuarto</h2><button class="tool" id="dClose" title="Cerrar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
   <div class="bd">
     <div id="dSel"></div>
     <div class="field"><span>Añadir</span><div class="addgrid" id="dAdd"></div></div>
-    <div class="field"><span>Paredes</span><div class="row" role="radiogroup" aria-label="Color de paredes" id="dWall"></div></div>
-    <div class="field"><span>Suelo</span><div class="row" role="radiogroup" aria-label="Tipo de suelo" id="dFloorT"></div><div class="row" role="radiogroup" aria-label="Color del suelo" id="dFloor"></div></div>
+    <div class="field"><span id="dWallL">Paredes</span><div class="row" role="radiogroup" aria-label="Color de paredes" id="dWall"></div></div>
+    <div class="field"><span id="dFloorL">Suelo</span><div class="row" role="radiogroup" aria-label="Tipo de suelo" id="dFloorT"></div><div class="row" role="radiogroup" aria-label="Color del suelo" id="dFloor"></div></div>
   </div>
   <div class="ft"><button class="pill" id="dReset">Restablecer</button><button class="pill main" id="dDone">Listo</button></div>
 </aside>

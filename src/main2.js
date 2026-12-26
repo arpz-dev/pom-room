@@ -3,7 +3,7 @@
 const bubble = $('bubble'); let bubbleT = 0;
 function say(text) { bubble.textContent = text; bubble.classList.add('on'); bubbleT = 2.8; }
 const HELLO = ['¡Hola!', '¿Qué tal?', '¡Eh, cosquillas!', 'Hoy hace frío fuera', '¡Feliz Navidad!', '¿Me das un mimo?'];
-const POSE_SAY = { sleep: 'Zzz… cinco minutos más', sun: 'Qué calentito…', work: 'Un momento, que acabo esto', read: 'Este capítulo está buenísimo', listen: 'Esta canción me encanta', water: 'Crece, crece' };
+const POSE_SAY = { cook: '¡Huele de maravilla!', watch: 'Este programa me encanta', game: '¡No me distraigas, que pierdo!', eat: 'Ñam, ñam', sleep: 'Zzz… cinco minutos más', sun: 'Qué calentito…', work: 'Un momento, que acabo esto', read: 'Este capítulo está buenísimo', listen: 'Esta canción me encanta', water: 'Crece, crece' };
 const PET_SAY = ['Mmm… qué gusto', '¡Más, más!', 'Te quiero mucho', 'Prrrr…', 'Qué manos más suaves'];
 
 /* ---------- picking & petting ---------- */
@@ -47,26 +47,49 @@ cv.addEventListener('pointerup', e => {
   if (k === 'clock') say('Son las ' + fmt(hourNow()));
   if (k === 'wardrobe') openWard(true);
   if (k === 'tree') { say('¡Qué luces más bonitas!'); ctrl.hop = 1; }
+  if (k === 'tv') startAction('games');
+  if (k === 'stove') startAction('cook');
+  if (k === 'bathtub') startAction('bath');
+  if (k === 'fridge') say(pickR(['¡Cuánta comida rica!', '¿Algo de picar?', 'Hay helado…']));
 });
 cv.addEventListener('pointercancel', () => { petting = null; controls.enabled = true; });
 function toggleLamp() { const cur = st.lampUser ?? lampAuto; st.lampUser = !cur; }
 function hideHint() { $('hint').style.opacity = 0; }
 
-/* ---------- camera ---------- */
-let camTrans = true;
+/* ---------- camera: one room at a time, or the whole house ---------- */
+let camTrans = true, pomRoom = 'dorm', lastFocus = null;
+const focusId = () => st.focus === 'auto' ? pomRoom : st.focus;
+const decorRoomId = () => { const f = focusId(); return f !== 'casa' ? f : sel ? roomAt(sel.x, sel.z).id : pomRoom; };
+const VIEW_OFF = V(12.6, 9.1, 12.6), DECOR_OFF = V(10.2, 14.2, 9.95), viewCache = {};
+function viewFor(id, decor) {
+  const key = id + decor; if (viewCache[key]) return viewCache[key];
+  let tg, k;
+  if (id === 'casa') { tg = V(2.5, decor ? 0 : .3, 2.6); k = 1.75; }
+  else { const r = ROOM_BY[id]; tg = V(r.cx, decor ? 0 : .9, r.cz + (decor ? .25 : 0)); k = .9 + .1 * Math.max(r.x1 - r.x0, r.z1 - r.z0) / 6; }
+  return viewCache[key] = { target: tg, pos: tg.clone().add((decor ? DECOR_OFF : VIEW_OFF).clone().multiplyScalar(k)) };
+}
 function setCam(mode) {
   st.cam = mode; camTrans = true;
   $('tRoom').setAttribute('aria-pressed', String(mode === 'room' || mode === 'decor'));
   $('tFollow').setAttribute('aria-pressed', String(mode === 'follow'));
 }
+function setFocus(id) {
+  st.focus = id; camTrans = true;
+  if (st.cam !== 'room' && st.cam !== 'decor') { if (st.custom) openCustom(false); if (st.ward) openWard(false); setCam('room'); }
+  if (st.decor) { select(null); renderDecor(); }
+  syncRooms();
+}
 controls.addEventListener('start', () => { hideHint(); camTrans = false; });
 const camPt = new THREE.Vector3(), camD = new THREE.Vector3();
 function updateCam() {
   if (st.cam === 'room' || st.cam === 'decor') {
-    const H0 = st.cam === 'decor' ? DECOR_HOME : HOME;
+    const f = focusId(); wallFocus = f;
+    if (f + st.cam !== lastFocus) { lastFocus = f + st.cam; camTrans = true; syncRooms(); }
+    const H0 = viewFor(f, st.cam === 'decor');
     if (camTrans) { controls.target.lerp(H0.target, .07); camera.position.lerp(H0.pos, .06); if (camera.position.distanceTo(H0.pos) < .05) camTrans = false; }
     return;
   }
+  wallFocus = pomRoom;
   camPt.copy(pom.position); camPt.y += st.cam === 'custom' ? .5 : .45;
   if (camTrans) {
     const off = st.cam === 'custom' ? (st.ward ? V(.55, 1.35, 2.5) : V(.7, .7, 3.5)).applyAxisAngle(up, SPOTS[goalSpot()]?.rot || 0) : V(2.6, 2.0, 3.0);
@@ -94,7 +117,7 @@ function syncCare() {
   ['aFeed', 'aPlay', 'aBath'].forEach(id => $(id).setAttribute('aria-pressed', String(ov?.k === { aFeed: 'feed', aPlay: 'play', aBath: 'bath' }[id])));
   $('aCustom').setAttribute('aria-pressed', String(st.custom));
 }
-$('tRoom').onclick = () => { if (st.custom) openCustom(false); if (st.ward) openWard(false); setCam(st.decor ? 'decor' : 'room'); };
+$('tRoom').onclick = () => { if (st.custom) openCustom(false); if (st.ward) openWard(false); st.focus = 'auto'; setCam(st.decor ? 'decor' : 'room'); syncRooms(); };
 $('tFollow').onclick = () => { if (st.custom) openCustom(false); if (st.ward) openWard(false); if (st.decor) openDecor(false); setCam('follow'); };
 $('tLamp').onclick = toggleLamp;
 $('tMusic').onclick = toggleMusic;
@@ -200,7 +223,7 @@ function updateStats(pose) {
 }
 function updateHud(h, isDay) {
   const d = placeNow();
-  const key = fmt(h) + (st.manual == null) + st.speed + isDay + st.logOpen + (ov?.k || '') + st.custom + st.decor + st.ward + wxKind() + env.city + st.forcedSleep;
+  const key = fmt(h) + pomRoom + (st.manual == null) + st.speed + isDay + st.logOpen + (ov?.k || '') + st.custom + st.decor + st.ward + wxKind() + env.city + st.forcedSleep;
   if (key === lastHud) return; lastHud = key;
   $('date').innerHTML = `${d.d}.${d.m}<small>${DAYS[d.wd]}</small>`;
   $('clock').textContent = fmt(h);
@@ -239,9 +262,11 @@ function boot(d) {
   Object.assign(st, d || {}); st.music = false; st.custom = false; st.decor = false; st.ward = false; st.envp = false;
   if (!SPEEDS.includes(st.speed)) st.speed = 1;
   setCam(st.cam === 'custom' || st.cam === 'decor' ? 'room' : st.cam);
-  if (st.cam === 'room') { camera.position.copy(HOME.pos); controls.target.copy(HOME.target); camTrans = false; }
+  if (!['auto', 'casa', ...ROOMS.map(r => r.id)].includes(st.focus)) st.focus = 'auto';
+  pomRoom = roomAt(pom.position.x, pom.position.z).id;
+  if (st.cam === 'room') { const v = viewFor(focusId(), false); camera.position.copy(v.pos); controls.target.copy(v.target); camTrans = false; }
   if (st.manual != null) { $('time').classList.add('open'); $('tTime').setAttribute('aria-pressed', 'true'); }
-  toggleLog(!!st.logOpen); syncName(); syncCare(); syncSpeed(); applyBg();
+  toggleLog(!!st.logOpen); syncName(); syncCare(); syncSpeed(); applyBg(); syncRooms();
 }
 boot(hot?.data);
 hot?.ready?.(d => boot(d));
@@ -256,6 +281,8 @@ function frame() {
   const { isDay } = updateLight(h, dt);
   FU.uTime.value = t;
   const pose = updatePom(dt, t);
+  pomRoom = roomAt(pom.position.x, pom.position.z).id;
+  updateWalls(dt); houseTick(dt, t, pose);
   const asleep = pose === 'sleep' && ctrl.blend >= 1;
   decay(dt / 3600, asleep);
   if (st.forcedSleep && pet.s.energy >= 99.5) { setSleep(false); say('¡Qué bien he dormido!'); }
@@ -265,7 +292,7 @@ function frame() {
   saveT += dt; if (saveT > 5) { saveT = 0; save(); }
   dressT -= dt; if (dressT <= 0) { dressT = 2; const o = autoOutfit(); if (o !== P.look.outfit) { buildPom(curLook()); if (pet.look.autoDress && !asleep) { ctrl.hop = 1; say(DRESS_SAY[o] || '¡Me cambio de ropa!'); } } }
   statT -= dt; if (statT <= 0) { statT = .25; updateStats(pose); }
-  tickParticles(hearts, dt, .7); tickParticles(bubbles, dt, .5);
+  tickParticles(hearts, dt, .7); tickParticles(bubbles, dt, .5); tickParticles(stars, dt, .9);
   // room props
   hHand.rotation.z = -((h % 12) / 12) * Math.PI * 2; mHand.rotation.z = -((h * 60) % 60) / 60 * Math.PI * 2;
   const working = pose === 'work' && !laptopOff;

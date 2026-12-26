@@ -1,5 +1,5 @@
 // Offline support: the app shell is cached on install; Three.js and fonts from CDNs are cached the first time they load.
-const VERSION = 'pom-v2';
+const VERSION = 'pom-v3';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png', 'icons/favicon.png', 'icons/logo.svg'];
 
 self.addEventListener('install', e => {

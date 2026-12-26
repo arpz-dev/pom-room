@@ -1,6 +1,6 @@
 # Pom's Room
 
-A cozy 3D virtual pet that lives in a small isometric room, built with [Three.js](https://threejs.org/). Think Tamagotchi meets a little diorama: Pom follows a daily routine by the clock, needs feeding, playing, baths and naps, and you can dress it up and redecorate its whole room.
+A cozy 3D virtual pet that lives in a little isometric house, built with [Three.js](https://threejs.org/). Think Tamagotchi meets a dollhouse: Pom follows a daily routine by the clock around its bedroom, living room, kitchen and bathroom, needs feeding, playing, baths and naps, gets better at things the more it practises, and you can dress it up and redecorate the whole house.
 
 The interface is in Spanish.
 
@@ -12,6 +12,16 @@ The interface is in Spanish.
 - Moods and facial expressions (happy, sad, sleepy, yawning). Pom complains when neglected, and flies show up if it gets dirty.
 - Levels go up the more you care for it, and it keeps track of its age in days.
 
+**A house with four rooms**
+- Bedroom, living room, kitchen and bathroom, joined by doorways. Pom walks from room to room on its own, and the camera follows it.
+- The walls in front of the room you're looking at drop down, dollhouse style. Tabs above the view jump to any room or show the whole house.
+- Each room has its own furniture, wall colour and floor. Pom cooks on a stool at the hob, eats at the dining table, plays video games on the TV (the screen really shows the game), reads in the armchair and takes bubble baths in the tub.
+
+**Skills that grow with practice**
+- Cooking, reading, video games, studying and sport, from level 1 to 10.
+- Practise from the **Habilidades** panel, or tap the hob, the TV or the bathtub. Pom also learns a little on its own when its routine has it cooking, reading or working.
+- Higher levels pay off: better dishes and more food, more fun from reading and games, more affection from studying, less tiredness from sport.
+
 **A character you design**
 - Pom is modelled in code with real shell fur (18 layers of strands that sway gently), so every change rebuilds it live.
 - Name, fur colour, pattern, ears, eyes, eye colour, accessory (Santa hat, beanie, bow, flower, glasses, scarf), fur length, body shape, cheeks and tail. There's a random button too.
@@ -21,10 +31,10 @@ The interface is in Spanish.
 - Pom walks to the wardrobe and its doors swing open while you choose.
 - Optional auto-dress: pyjamas at bedtime, a sweater when it's cold, a t-shirt when it's hot.
 
-**A room you decorate**
+**A house you decorate**
 - Move furniture by dragging it, and rotate it with the orange handle, the buttons or the slider. You can also recolour, duplicate and remove pieces.
-- Add from a catalogue: bed, desk, wardrobe, sofa, armchair, beanbag, coffee table, side table, bookshelf, record player cabinet, floor lamp, plant, cactus, Christmas tree and rugs.
-- Wall colour, plus a plain, wood or tile floor in any colour.
+- Add from a catalogue: bed, desk, wardrobe, TV and console, kitchen counter with hob, fridge, dining table, bathtub, washbasin with mirror, sofa, armchair, beanbag, coffee table, side table, bookshelf, record player cabinet, floor lamp, plant, cactus, Christmas tree and rugs.
+- Wall colour, plus a plain, wood or tile floor in any colour, for each room.
 - Pom finds its way around your furniture with A* pathfinding. If you move the sofa it's sitting on, it moves with it, and if you remove something, it finds another place to do that activity.
 
 **Time, place and weather**
@@ -41,7 +51,7 @@ The interface is in Spanish.
 **Extras**
 - A lo-fi music loop on the record player. Tap the lamp, laptop, plant or clock for small reactions.
 
-Everything (your pet, its look, the room and your settings) is saved in your browser's `localStorage`. Nothing is sent anywhere.
+Everything (your pet, its look and skills, the house and your settings) is saved in your browser's `localStorage`. Nothing is sent anywhere.
 
 ## Play it
 
@@ -74,16 +84,17 @@ Then visit http://localhost:8000.
 | File | What it holds |
 | --- | --- |
 | `src/top.html` | Page markup, styles, and the start of the module script |
-| `src/room.js` | Renderer, camera, materials, room shell, window and outdoor diorama, lights |
+| `src/room.js` | Renderer, camera, materials, the house (rooms, cut-away walls, doorways, windows), lights |
 | `src/furn.js` | Furniture catalogue, saved layout, floor textures, walk grid, A* pathfinding, activity spots |
 | `src/env.js` | Places, local time, sunrise and sunset, the weather model, rain, fog and leaves, page background |
 | `src/pom.js` | The creature: fur shader, body parts, faces, accessories, clothes, particles, care props |
-| `src/main1.js` | Daily schedule, saved pet stats, care actions, character controller, poses and expressions |
+| `src/main1.js` | Daily schedule, saved pet stats, skills, care actions, character controller, poses and expressions |
 | `src/lightaudio.js` | Lighting by time of day and weather, the music loop |
 | `src/main2.js` | Speech bubble, picking and petting, camera modes, toolbar, customiser, HUD, main loop |
 | `src/decor.js` | Decorating mode: select, drag, rotate, recolour, add and remove furniture |
 | `src/wardenv.js` | Wardrobe panel, and the place, weather and background panel |
 | `src/settings.js` | Settings menu: install, theme, music, fullscreen, backup and reset |
+| `src/house.js` | Room tabs, TV screens, cooking steam, skills panel |
 | `src/end.html` | Closes the script and the page |
 | `manifest.webmanifest`, `sw.js`, `icons/` | Installable app: name and icons, and the offline cache |
 
