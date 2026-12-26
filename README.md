@@ -34,6 +34,10 @@ The interface is in Spanish.
 - The automatic weather is the typical weather for that place and season, not a live forecast, because the page works fully offline. You can also set the weather by hand.
 - Customisable page background: automatic, follows the sky, solid colours, gradients or any colour. Text contrast adapts.
 
+**Settings menu** (gear icon)
+- Install as an app, light / dark / automatic theme, music, fullscreen, and a shortcut to the place, weather and background panel.
+- Save a backup of your pet and room to a file and load it on another device or browser, or start over.
+
 **Extras**
 - A lo-fi music loop on the record player. Tap the lamp, laptop, plant or clock for small reactions.
 
@@ -45,7 +49,7 @@ Everything (your pet, its look, the room and your settings) is saved in your bro
 
 ### Install it as a desktop app
 
-Pom's Room is an installable web app (PWA). In Chrome, Edge or another Chromium browser, click the orange **Instalar app** button at the top of the page, or the install icon in the address bar. It then opens in its own window, gets a desktop and Start menu or Dock icon, and keeps working offline after the first visit.
+Pom's Room is an installable web app (PWA). In Chrome, Edge or another Chromium browser, open the **settings** menu (gear icon, top right) and choose **Instalar app**, or use the install icon in the address bar. It then opens in its own window, gets a desktop and Start menu or Dock icon, and keeps working offline after the first visit.
 
 - **Safari on Mac:** File → Add to Dock.
 - **iPhone / iPad:** Share → Add to Home Screen.
@@ -79,6 +83,7 @@ Then visit http://localhost:8000.
 | `src/main2.js` | Speech bubble, picking and petting, camera modes, toolbar, customiser, HUD, main loop |
 | `src/decor.js` | Decorating mode: select, drag, rotate, recolour, add and remove furniture |
 | `src/wardenv.js` | Wardrobe panel, and the place, weather and background panel |
+| `src/settings.js` | Settings menu: install, theme, music, fullscreen, backup and reset |
 | `src/end.html` | Closes the script and the page |
 | `manifest.webmanifest`, `sw.js`, `icons/` | Installable app: name and icons, and the offline cache |
 
