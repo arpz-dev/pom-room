@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>El cuarto de Pom</title>
+<meta name="claude:search" content="Una mascota virtual en 3D, al estilo tamagotchi, que vive en una habitación isométrica hecha con Three.js. Hay que darle de comer, jugar con ella, bañarla, acostarla y hacerle mimos arrastrando el dedo, y sus necesidades bajan con el tiempo real. Se puede personalizar el color del pelo, el patrón, las orejas, los ojos, la forma y los accesorios, y decorar la habitación entera: mover, girar, añadir, quitar y cambiar de color los muebles, las paredes y el suelo. Tiene un armario con ropa (camiseta, jersey, sudadera, pijama, chubasquero, vestido, peto) y puede vestirse sola según el tiempo. Eliges tu ciudad o país y se usa su hora, sus horas de sol y su clima típico, con lluvia, nieve, tormenta o niebla en la ventana, y el fondo de la página también se personaliza.">
+<meta name="theme-color" content="#f2f0ec">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Pom">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/favicon.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f2f0ec,#121211);--ink:light-dark(#151514,#ecebe7);--mute:light-dark(#77746e,#8f8c86);--chip:light-dark(#e4e1db,#262523);--card:light-dark(rgba(255,255,255,.88),rgba(28,27,26,.9));--line:light-dark(#d6d2cb,#33312e);--acc:#e2672f;--bad:#d2442f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
+button,input{font:inherit;color:inherit}
+#app{position:fixed;inset:0;display:grid;grid-template-rows:auto auto 1fr auto}
+header{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:12px 20px 2px;gap:12px}
+#date{font:600 15px Archivo,sans-serif}
+#date small{font-weight:500;color:var(--mute);margin-left:4px}
+#clockWrap{appearance:none;border:0;background:none;padding:0 8px;display:grid;justify-items:center;cursor:pointer;border-radius:12px}
+#clockWrap:focus-visible{outline:2px solid var(--acc)}
+#clockTag{font-size:12px;font-weight:600;color:var(--mute);display:flex;align-items:center;gap:6px;margin-top:-2px}
+#clockTag::before{content:"";width:7px;height:7px;border-radius:50%;background:#3aa76d;box-shadow:0 0 0 3px rgba(58,167,109,.18)}
+#clockWrap.manual #clockTag{color:var(--acc)}
+#clockWrap.manual #clockTag::before{background:var(--acc);box-shadow:0 0 0 3px rgba(226,103,47,.18)}
+#clock{font:800 clamp(32px,6.4vw,48px)/1.05 Archivo,sans-serif;font-variant-numeric:tabular-nums;text-align:center}
+#phase{justify-self:end;display:flex;align-items:center;gap:8px;font-weight:500;color:var(--mute)}
+#phase svg{width:20px;height:20px;color:var(--ink)}
+#pet{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 18px;padding:6px 16px 0}
+#who{display:flex;align-items:baseline;gap:8px}
+#who b{font:800 18px Archivo,sans-serif}
+#who span{color:var(--mute);font-size:13px}
+#mood{font-size:13px;font-weight:600;padding:3px 10px;border-radius:999px;background:var(--chip)}
+#mood.bad{background:var(--bad);color:#fff}
+#stats{display:flex;gap:14px;flex-wrap:wrap;justify-content:center}
+.stat{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--mute)}
+.stat svg{width:17px;height:17px;fill:none;stroke:var(--ink);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.stat i{display:block;width:58px;height:7px;border-radius:9px;background:var(--chip);overflow:hidden}
+.stat i b{display:block;height:100%;background:var(--ink);border-radius:9px;transition:width .4s}
+.stat.low i b{background:var(--bad)}
+.stat.low svg{stroke:var(--bad)}
+#stage{position:relative;overflow:hidden}
+canvas{display:block;width:100%;height:100%;touch-action:none;outline:none}
+#loading{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);font-weight:500}
+#bubble{position:absolute;left:0;top:0;transform:translate(-50%,-100%);background:var(--card);backdrop-filter:blur(8px);padding:7px 13px;border-radius:14px;font-weight:500;font-size:14px;pointer-events:none;opacity:0;transition:opacity .25s;white-space:nowrap;box-shadow:0 4px 18px rgba(0,0,0,.14)}
+#bubble.on{opacity:1}
+#hint{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);font-size:13px;color:var(--mute);pointer-events:none;transition:opacity .6s;white-space:nowrap}
+footer{padding:4px 12px calc(10px + env(safe-area-inset-bottom));display:grid;gap:6px;justify-items:center}
+#now{appearance:none;border:0;background:none;display:flex;gap:10px;align-items:baseline;cursor:pointer;padding:4px 10px;border-radius:10px;max-width:100%}
+#now b{font:700 14px Archivo,sans-serif;font-variant-numeric:tabular-nums}
+#now span{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#now i{font-style:normal;color:var(--mute);font-size:13px}
+#log{list-style:none;margin:0;padding:0;display:none;max-height:26vh;overflow:auto;width:min(420px,100%)}
+#log.open{display:block}
+#log li{display:flex;gap:12px;padding:4px 10px;color:var(--mute);font-size:14px;border-radius:8px}
+#log li b{font:700 13px Archivo,sans-serif;font-variant-numeric:tabular-nums;color:var(--ink);opacity:.6;min-width:3.2em}
+#log li.cur{color:var(--ink);background:var(--chip)}
+#log li.cur b{opacity:1;color:var(--acc)}
+#care{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:3px;width:min(700px,100%)}
+.act{appearance:none;border:0;background:transparent;border-radius:14px;padding:7px 2px 6px;display:grid;justify-items:center;gap:3px;cursor:pointer;font-size:12px;font-weight:600;transition:background .2s,transform .15s;min-height:56px}
+.act:hover{background:var(--chip)}
+.act:active{transform:scale(.94)}
+.act[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.act:disabled{opacity:.4;cursor:default}
+.act svg,.tool svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#tools{display:flex;gap:2px;flex-wrap:wrap;justify-content:center}
+.tool{appearance:none;border:0;width:44px;height:44px;border-radius:50%;background:transparent;display:grid;place-items:center;cursor:pointer;transition:background .2s;color:var(--mute)}
+.tool svg{width:20px;height:20px}
+.tool:hover{background:var(--chip);color:var(--ink)}
+.tool[aria-pressed=true]{background:var(--chip);color:var(--ink)}
+.act:focus-visible,.tool:focus-visible,#now:focus-visible,.pill:focus-visible,.opt:focus-visible,.sw:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+#time{display:none;align-items:center;gap:10px;width:min(560px,100%);padding:0 6px}
+#time.open{display:flex}
+#range{flex:1;accent-color:var(--acc);height:40px}
+.pill{appearance:none;border:0;background:var(--chip);font-weight:600;font-size:13px;padding:9px 14px;border-radius:999px;cursor:pointer;min-height:40px}
+.pill.live,.pill.main{background:var(--acc);color:#fff}
+.pill.danger{background:transparent;color:var(--bad);box-shadow:inset 0 0 0 1px var(--bad)}
+#speedBtn{min-width:56px;font-variant-numeric:tabular-nums}
+#time .pill{white-space:nowrap}
+.addgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:6px}
+.opt.add{border-radius:12px;text-align:left;padding:9px 11px}
+.opt.add::before{content:"+ ";color:var(--acc);font-weight:700}
+.selhd{display:flex;justify-content:space-between;align-items:center}
+.selhd b{font:800 18px Archivo,sans-serif}
+#dSel{display:grid;gap:12px;padding:14px;border-radius:16px;background:var(--chip)}
+#dSel .note{margin:0;color:var(--mute);font-size:14px}
+.row.rot{align-items:center;flex-wrap:nowrap}
+.row.rot .sl{flex:1}
+#dSel .row .pill{flex:1}
+/* customizer */
+.panel{position:fixed;z-index:5;right:0;top:0;bottom:0;width:min(380px,100%);background:var(--card);backdrop-filter:blur(14px);border-left:1px solid var(--line);transform:translateX(102%);transition:transform .35s cubic-bezier(.2,.8,.2,1);display:grid;grid-template-rows:auto 1fr auto}
+.panel.open{transform:none}
+@media(min-width:981px){#app{transition:right .35s}body.cust #app,body.deco #app,body.ward #app,body.envp #app{right:380px}}
+.panel h2{font:800 22px/1.1 Archivo,sans-serif;margin:0}
+.panel .hd{display:flex;justify-content:space-between;align-items:center;padding:18px 20px 10px}
+.panel .bd{overflow:auto;padding:4px 20px 16px;display:grid;gap:16px;align-content:start}
+.panel .ft{display:flex;gap:8px;padding:12px 20px calc(14px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
+.panel .ft .pill{flex:1}
+.field{display:grid;gap:7px}
+.field>label,.field>span{font-size:13px;font-weight:600;color:var(--mute)}
+.row{display:flex;flex-wrap:wrap;gap:6px}
+.opt{appearance:none;border:1px solid var(--line);background:transparent;border-radius:999px;padding:8px 13px;font-size:13px;font-weight:500;cursor:pointer;min-height:38px}
+.opt[aria-checked=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.sw{appearance:none;width:34px;height:34px;border-radius:50%;border:2px solid transparent;cursor:pointer;padding:0;box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)}
+.sw[aria-checked=true]{border-color:var(--ink);box-shadow:inset 0 0 0 3px var(--bg)}
+.sw.pick{position:relative;overflow:hidden;background:conic-gradient(red,#ff0,lime,cyan,blue,#f0f,red)}
+.sw.pick input{position:absolute;inset:-6px;opacity:0;cursor:pointer}
+#nameIn,#cityIn{border:1px solid var(--line);background:transparent;border-radius:12px;padding:10px 12px;font-size:16px}
+#installBtn{appearance:none;border:0;background:var(--acc);color:#fff;border-radius:999px;padding:5px 13px 5px 10px;display:none;align-items:center;gap:6px;font:700 13px Inter,sans-serif;cursor:pointer;min-height:38px;margin-right:6px}
+#installBtn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+body.can-install #installBtn{display:flex}
+@media (max-width:560px){#installBtn span{display:none}#installBtn{padding:5px 10px}}
+#wxChip{appearance:none;border:0;background:var(--chip);border-radius:999px;padding:5px 11px 5px 8px;display:flex;align-items:center;gap:6px;font:700 15px Archivo,sans-serif;cursor:pointer;min-height:38px;color:var(--ink)}
+#wxChip:hover{filter:brightness(1.05)}
+#wxChip:focus-visible{outline:2px solid var(--acc)}
+.note{margin:0;color:var(--mute);font-size:13px;line-height:1.45}
+#cityNow{margin:0;font-size:15px}
+#cityHits{display:flex;flex-wrap:wrap;gap:6px}
+#cityHits small{color:var(--mute);margin-left:4px}
+.bgrow{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:8px}
+.bgsw{appearance:none;border:2px solid transparent;height:56px;border-radius:12px;box-shadow:inset 0 0 0 1px var(--line);background:var(--chip);position:relative;cursor:pointer;display:flex;align-items:flex-end;padding:5px;overflow:hidden}
+.bgsw span{font-size:11px;font-weight:600;background:rgba(255,255,255,.88);color:#151514;border-radius:6px;padding:1px 6px;pointer-events:none}
+.bgsw[aria-checked=true]{border-color:var(--acc)}
+.bgsw[data-bg=auto]{background:linear-gradient(135deg,#f2f0ec 50%,#121211 50%)}
+.bgsw[data-bg=cielo]{background:linear-gradient(180deg,#9ec3e6,#f2b38a 70%,#3b3f62)}
+.bgsw.pick{background:conic-gradient(#f66,#fd6,#6d8,#6cf,#86f,#f6c,#f66)}
+.bgsw.pick input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.bgsw:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+input[type=range].sl{width:100%;accent-color:var(--acc)}
+@media(max-width:980px){#decor{height:50vh}.panel{top:auto;height:62vh;width:100%;border-left:0;border-top:1px solid var(--line);border-radius:20px 20px 0 0;transform:translateY(102%)}#app.cust #stage{margin-bottom:0}}
+@media(max-width:560px){header{padding:10px 14px 0}#date small{display:none}#phase span{display:none}.stat i{width:40px}#stats{gap:10px}.act{font-size:11px}}
+@media(prefers-reduced-motion:reduce){.panel{transition:none}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div id="date">25.12<small>vie</small></div>
+    <button id="clockWrap" title="Cambiar la hora"><span id="clock">--:--</span><small id="clockTag">en vivo</small></button>
+    <div id="phase"><span id="phaseTxt">—</span><button id="installBtn" title="Instalar Pom como app"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg><span>Instalar app</span></button><button id="wxChip" title="Tiempo, lugar y fondo"><svg id="wxIcon" viewBox="0 0 24 24"></svg><b id="wxTemp">--°</b></button></div>
+  </header>
+  <div id="pet">
+    <div id="who"><b id="petName">Pom</b><span id="petLvl">nivel 1</span></div>
+    <span id="mood">Contento</span>
+    <div id="stats">
+      <div class="stat" id="sFood" title="Comida"><svg viewBox="0 0 24 24"><path d="M4 12h16a8 8 0 0 1-16 0z"/><path d="M9 8c0-2 2-2 2-4M13 8c0-2 2-2 2-4"/></svg><i><b></b></i></div>
+      <div class="stat" id="sFun" title="Alegría"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.3-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.7-7 10-7 10z"/></svg><i><b></b></i></div>
+      <div class="stat" id="sEnergy" title="Energía"><svg viewBox="0 0 24 24"><path d="M13 3 5 14h6l-1 7 8-11h-6z"/></svg><i><b></b></i></div>
+      <div class="stat" id="sClean" title="Limpieza"><svg viewBox="0 0 24 24"><path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/></svg><i><b></b></i></div>
+    </div>
+  </div>
+  <div id="stage">
+    <div id="loading">Montando el cuarto…</div>
+    <div id="bubble"></div>
+    <div id="hint">Arrastra sobre Pom para hacerle mimos · arrastra fuera para girar</div>
+  </div>
+  <footer>
+    <ul id="log" aria-label="Lo que ha hecho hoy"></ul>
+    <button id="now" aria-expanded="false" aria-controls="log" title="Ver su día"><b>--:--</b><span>…</span><i>ver día</i></button>
+    <div id="time"><button class="pill live" id="liveBtn">Hora real</button><input id="range" type="range" min="0" max="23.99" step="0.05" aria-label="Hora del día"><b id="rangeVal" style="font:700 14px Archivo;min-width:3em">--:--</b><button class="pill" id="speedBtn" title="Velocidad del tiempo">1×</button></div>
+    <div id="care" role="toolbar" aria-label="Cuidados">
+      <button class="act" id="aFeed"><svg viewBox="0 0 24 24"><path d="M3 12h18a9 9 0 0 1-18 0z"/><circle cx="9" cy="9" r="1.6"/><circle cx="14" cy="8" r="1.6"/><circle cx="12" cy="10.5" r="1.3"/></svg>Comer</button>
+      <button class="act" id="aPlay"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.8 9.5c5 1.5 11.4 1.5 16.4 0M3.8 14.5c5-1.5 11.4-1.5 16.4 0"/></svg>Jugar</button>
+      <button class="act" id="aPet"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.3-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.7-7 10-7 10z"/></svg>Mimos</button>
+      <button class="act" id="aBath"><svg viewBox="0 0 24 24"><circle cx="8" cy="14" r="4"/><circle cx="16" cy="9" r="3"/><circle cx="17" cy="17" r="2"/></svg>Baño</button>
+      <button class="act" id="aSleep" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M19 14.5A7.5 7.5 0 0 1 9.5 5a7.5 7.5 0 1 0 9.5 9.5z"/></svg><span>Dormir</span></button>
+      <button class="act" id="aCustom" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M14.5 4.5l5 5L9 20H4v-5z"/><path d="M12.5 6.5l5 5"/></svg>Estilo</button>
+      <button class="act" id="aWear" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M12 6.5a1.8 1.8 0 1 1 1.8-1.8"/><path d="M12 6.5v1.3L3.5 14a1.2 1.2 0 0 0 .7 2.2h15.6a1.2 1.2 0 0 0 .7-2.2L12 7.8"/></svg>Ropa</button>
+      <button class="act" id="aDecor" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 11.5 12 4l8 7.5"/><path d="M6 10v10h12V10"/><path d="M10 20v-5h4v5"/></svg>Decorar</button>
+    </div>
+    <div id="tools" role="toolbar" aria-label="Vista">
+      <button class="tool" id="tRoom" aria-pressed="true" title="Ver el cuarto entero"><svg viewBox="0 0 24 24"><path d="M3 8l9-5 9 5-9 5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></svg></button>
+      <button class="tool" id="tFollow" aria-pressed="false" title="Seguir de cerca"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6z"/></svg></button>
+      <button class="tool" id="tLamp" aria-pressed="false" title="Lámpara"><svg viewBox="0 0 24 24"><circle cx="12" cy="7" r="4.5"/><path d="M12 11.5V20M8 21h8"/></svg></button>
+      <button class="tool" id="tMusic" aria-pressed="false" title="Tocadiscos"><svg viewBox="0 0 24 24"><circle cx="11" cy="13" r="7"/><circle cx="11" cy="13" r="1.6"/><path d="M19 3v8l-3 3"/></svg></button>
+      <button class="tool" id="tEnv" aria-pressed="false" title="Tiempo, lugar y fondo"><svg viewBox="0 0 24 24"><path d="M8 6.5V4M3.8 8.2 2.5 7M12.2 8.2 13.5 7"/><path d="M5 11.5a3 3 0 0 1 5.6-1.5"/><path d="M9 20h8.5a3.5 3.5 0 0 0 .2-7 5 5 0 0 0-9.4 1.3A2.9 2.9 0 0 0 9 20z"/></svg></button>
+      <button class="tool" id="tTime" aria-pressed="false" title="Viajar en el tiempo"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/></svg></button>
+    </div>
+  </footer>
+</div>
+<aside id="ward" class="panel" aria-label="Armario" aria-hidden="true">
+  <div class="hd"><h2>El armario</h2><button class="tool" id="wClose" title="Cerrar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <div class="bd" id="wBody"></div>
+  <div class="ft"><button class="pill main" id="wDone">Listo</button></div>
+</aside>
+<aside id="env" class="panel" aria-label="Tiempo, lugar y fondo" aria-hidden="true">
+  <div class="hd"><h2>Tiempo y fondo</h2><button class="tool" id="eClose" title="Cerrar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <div class="bd">
+    <div class="field"><label for="cityIn">Dónde vives</label><p id="cityNow"></p>
+      <div class="row" style="flex-wrap:nowrap"><input id="cityIn" placeholder="Busca tu ciudad o país" autocomplete="off" style="flex:1"><button class="pill" id="cityClear" title="Quitar el lugar y usar la hora del dispositivo">Quitar</button></div>
+      <div id="cityHits"></div><p class="note" id="cityInfo"></p></div>
+    <div class="field"><span>El tiempo</span><div class="row" role="radiogroup" aria-label="Tiempo" id="wxRow"></div><p class="note" id="wxInfo"></p></div>
+    <div class="field"><span>Fondo de la página</span><div class="bgrow" role="radiogroup" aria-label="Fondo" id="bgRow"></div></div>
+  </div>
+  <div class="ft"><button class="pill main" id="eDone">Listo</button></div>
+</aside>
+<aside id="decor" class="panel" aria-label="Decorar el cuarto" aria-hidden="true">
+  <div class="hd"><h2>Decora el cuarto</h2><button class="tool" id="dClose" title="Cerrar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <div class="bd">
+    <div id="dSel"></div>
+    <div class="field"><span>Añadir</span><div class="addgrid" id="dAdd"></div></div>
+    <div class="field"><span>Paredes</span><div class="row" role="radiogroup" aria-label="Color de paredes" id="dWall"></div></div>
+    <div class="field"><span>Suelo</span><div class="row" role="radiogroup" aria-label="Tipo de suelo" id="dFloorT"></div><div class="row" role="radiogroup" aria-label="Color del suelo" id="dFloor"></div></div>
+  </div>
+  <div class="ft"><button class="pill" id="dReset">Restablecer</button><button class="pill main" id="dDone">Listo</button></div>
+</aside>
+<aside id="custom" class="panel" aria-label="Personalizar" aria-hidden="true">
+  <div class="hd"><h2>Personaliza a <span id="cName">Pom</span></h2><button class="tool" id="cClose" title="Cerrar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <div class="bd" id="cBody">
+    <div class="field"><label for="nameIn">Nombre</label><input id="nameIn" maxlength="14" autocomplete="off"></div>
+  </div>
+  <div class="ft"><button class="pill" id="cRandom">Aleatorio</button><button class="pill main" id="cDone">Listo</button></div>
+</aside>
+<script>
+/* Installable app: offline cache + "Instalar app" button (only where the browser offers it). */
+(() => {
+  if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && window.top === window) {
+    addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+  }
+  let deferred = null;
+  const btn = () => document.getElementById('installBtn');
+  addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferred = e; document.body.classList.add('can-install'); });
+  addEventListener('appinstalled', () => { deferred = null; document.body.classList.remove('can-install'); });
+  addEventListener('DOMContentLoaded', () => btn().addEventListener('click', async () => {
+    if (!deferred) return;
+    deferred.prompt(); await deferred.userChoice.catch(() => {}); deferred = null;
+    document.body.classList.remove('can-install');
+  }));
+})();
+</script>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+{
+const $ = id => document.getElementById(id);
+const stage = $('stage');
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
